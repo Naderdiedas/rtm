@@ -626,7 +626,7 @@ const ERR={
   nomcp:"Keine Verbindung eingerichtet.",
   nocfg:"RTM ist noch nicht mit deinen Tabellen verbunden. Trag oben Adresse und Schlüssel ein.",
   net:"Keine Verbindung zu deinen Tabellen. Die letzten gespeicherten Daten bleiben sichtbar.",
-  auth:"Der Zugangsschlüssel stimmt nicht. Tippe unter Plan auf „Verbindung ändern“.",
+  auth:"Der Zugangsschlüssel stimmt nicht. Tippe auf „Verbindung ändern“ und trag den neuen Schlüssel ein.",
   badurl:"Unter dieser Adresse antwortet kein RTM-Script. Prüfe die Web-App-Adresse unter Plan, Verbindung ändern."
 };
 const errText=e=>e.code==="tool_error"?("Google Sheets meldet einen Fehler: "+(e.message||"unbekannt")):(ERR[e.code]||"Laden fehlgeschlagen ("+e.code+"). Tippe auf Aktualisieren.");
@@ -637,7 +637,7 @@ function renderStatus(){
   else if(times.length){p.className="pill ok";const d=new Date(Math.min(...times));t.textContent=d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+", "+d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}
   const b=$("banner");if($("setup"))return;const codes=[...new Set(errs.map(e=>e.code))].filter(c=>c!=="nocfg");
   if(!errs.length){b.hidden=true;b.innerHTML="";return}
-  b.hidden=false;b.innerHTML=codes.map(c=>{const e=errs.find(x=>x.code===c);const ask=c==="approval_required"?' <button class="btn primary" type="button" data-act="allow">Erlauben</button>':"";return `<div class="note err">${esc(errText(e))}${ask}</div>`}).join("");
+  b.hidden=false;b.innerHTML=codes.map(c=>{const e=errs.find(x=>x.code===c);const ask=c==="approval_required"?' <button class="btn primary" type="button" data-act="allow">Erlauben</button>':(c==="auth"||c==="badurl")&&getCfg()?' <button class="btn primary" type="button" data-act="editcfg">Verbindung ändern</button>':"";return `<div class="note err">${esc(errText(e))}${ask}</div>`}).join("");
 }
 
 /* ---------- views ---------- */
@@ -1099,6 +1099,7 @@ function rPlan(){
   </tbody></table></div></div>`;
   h+=`<div class="grid two"><div class="card"><h3>Nächste 8 Wochen</h3>${eventsHTML(planEvents(t,addDays(t,56)).filter(e=>!e.end||e.end>=t))}</div>
    <div class="card"><h3>So änderst du den Plan</h3><p class="sub" style="margin:0">Der Plan steht im Blatt „Plan“ der Tabelle „Fitness-Cockpit Daten“. Eine Zeile pro Phase oder Termin: Typ (Phase, Termin, Check-in, Fotos, Deload), Start, Ende, Titel, kcal und Notiz. Mit „Alle X Tage“ wiederholt sich ein Termin. Die Kalorienziele folgen automatisch der aktuellen Phase. Deine Trainings-Standards stehen im Blatt „Vorlagen“. Oder sag Claude einfach, was sich ändern soll.</p></div></div><div class="card"><h3>App</h3><p class="sub" style="margin:0">RTM holt die Daten direkt aus deinen Google-Tabellen über dein Apps-Script.</p><div class="row"><button class="btn" type="button" data-act="editcfg">Verbindung ändern</button></div></div>`;
+  if(getCfg())h+=`<div class="card"><div class="head"><h3>Verbindung</h3><button class="btn" type="button" data-act="editcfg">Verbindung ändern</button></div><p class="sub" style="margin:0">Hier trägst du eine neue Web-App-Adresse oder einen neuen Zugangsschlüssel aus Apps Script ein.</p></div>`;
   el.innerHTML=h;
 }
 
