@@ -1,13 +1,21 @@
 /**
  * RTM – Road to Maschine: Datenverbindung für die App.
- * Liest deine beiden Tabellen und hängt neue Zeilen an (Training, Gewicht, Vorlagen).
+ * Liest deine beiden Tabellen und hängt neue Zeilen an (Training, Gewicht, Vorlagen,
+ * Rezepte, Ideen, Favoriten, Tagebuch).
  * Einrichtung: siehe ANLEITUNG.md
  */
 const IDS = {
   export: '1_H6QmAx1MWFjhvbaSHliEIMtLPHeYfWkpLSB0UFwS7g', // Health Data Export (nur lesen)
   data:   '1Dn551CMWgMigWoQDTZuNVRjcgFKBdfpYzyHbonzRFNo'  // Fitness-Cockpit Daten (lesen + anhängen)
 };
-const WRITABLE_SHEETS = ['Training', 'Gewicht', 'Vorlagen'];
+const WRITABLE_SHEETS = ['Training', 'Gewicht', 'Vorlagen', 'Rezepte', 'Ideen', 'Favoriten', 'Tagebuch'];
+// Kopfzeilen für Blätter, die bei Bedarf automatisch angelegt werden
+const HEADERS = {
+  Rezepte:   ['ID', 'Stand', 'Daten', 'Status'],
+  Ideen:     ['ID', 'Stand', 'Daten', 'Status'],
+  Favoriten: ['ID', 'Stand', 'Daten', 'Status'],
+  Tagebuch:  ['Datum', 'Mahlzeit', 'Name', 'Portionen', 'kcal', 'Protein', 'KH', 'Fett', 'Ballaststoffe', 'Quelle', 'Eintrag-ID', 'Status', 'Stand']
+};
 
 /** Einmal ausführen: erzeugt deinen Zugangsschlüssel und zeigt ihn im Protokoll. */
 function setup() {
@@ -65,7 +73,14 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const sh = SpreadsheetApp.openById(IDS.data).getSheetByName(name);
+    const ss = SpreadsheetApp.openById(IDS.data);
+    let sh = ss.getSheetByName(name);
+    if (!sh && HEADERS[name]) {
+      sh = ss.insertSheet(name);
+      sh.getRange(1, 1, 1, HEADERS[name].length).setValues([HEADERS[name]]);
+      sh.setFrozenRows(1);
+    }
+    if (!sh) return json_({ error: 'Blatt fehlt: ' + name });
     const width = Math.max.apply(null, rows.map(function (r) { return r.length; }));
     const norm = rows.map(function (r) { const x = r.slice(); while (x.length < width) x.push(''); return x; });
     sh.getRange(sh.getLastRow() + 1, 1, norm.length, width).setValues(norm);
