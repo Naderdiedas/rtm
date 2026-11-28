@@ -1,0 +1,87 @@
+{
+"stand": "2026-11-28",
+"quelle": "rewe.de Onlineshop, Nährwerte pro 100 g",
+"items": [
+{
+"n": "Laugenbrezel",
+"s": "Rewe",
+"k": 275,
+"p": 9.1,
+"c": 51.4,
+"f": 2.9,
+"fi": null
+},
+{
+"n": "Laugendreieck Butter",
+"s": "Rewe",
+"k": 317,
+"p": 7.1,
+"c": 35.3,
+"f": 16,
+"fi": 1.8
+},
+{
+"n": "Spritzring",
+"s": "Rewe",
+"k": 407,
+"p": 3.2,
+"c": 34.7,
+"f": 27.5,
+"fi": 3.7
+},
+{
+"n": "REWE Bio Vollkorn Körner Krusti",
+"s": "Rewe",
+"k": 286,
+"p": 11,
+"c": 42,
+"f": 6.9,
+"fi": 5.8
+},
+{
+"n": "IVV Laugenzopf",
+"s": "Rewe",
+"k": 256,
+"p": 8.5,
+"c": 47.4,
+"f": 2.9,
+"fi": null
+},
+{
+"n": "Laugencroissant",
+"s": "Rewe",
+"k": 324,
+"p": 6.3,
+"c": 36.7,
+"f": 16.4,
+"fi": null
+},
+{
+"n": "Geflügelrolle Premium",
+"s": "Rewe",
+"k": 304,
+"p": 8.3,
+"c": 21.6,
+"f": 20.2,
+"fi": 1.3
+},
+{
+"n": "Der Beck Steinbeck Brötchen",
+"s": "Rewe",
+"k": 270,
+"p": 8.6,
+"c": 51.8,
+"f": 2,
+"fi": null
+},
+{
+"n": "Der Beck Kürbiskernbrötchen",
+"s": "Rewe",
+"k": 405,
+"p": 16.4,
+"c": 45.6,
+"f": 16.4,
+"fi": null
+}
+]
+}
