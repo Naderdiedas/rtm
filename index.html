@@ -118,6 +118,8 @@ table{border-collapse:collapse;width:100%;font-size:.86rem}
 th{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 td{padding:8px;border-bottom:1px solid var(--grid);white-space:nowrap}
 td.r,th.r{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.seg.opt{display:flex;flex-wrap:wrap;margin-top:8px;max-width:100%}.seg.opt button{white-space:normal;text-align:left;flex:1 1 auto}.seg.opt button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-strong)}
+.btn.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
 .seg button{appearance:none;border:0;background:transparent;color:var(--muted);padding:7px 14px;font-size:.86rem;font-weight:500}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
@@ -371,28 +373,31 @@ const PROTEIN=150, GOAL_W=77;
 /* Standard-Trainingstage; eigene Standards kommen aus dem Blatt „Vorlagen“ */
 const PLAN={
   Di:{t:"Brust / Rücken",ex:[
-    ["Brustpresse konvergierend / KH-Bankdrücken",3,"6–10","Brust"],["Latzug / Klimmzüge / Rudern",3,"6–10","Rücken"],["Butterfly",2,"10–15","Brust"],
+    ["KH-Bankdrücken",3,"6–10","Brust"],["Klimmzüge",3,"6–10","Rücken"],["Butterfly Maschine",2,"10–15","Brust"],
     ["Breites Rudern (oberer Rücken)",2,"8–12","Rücken"],["Schräge Brustpresse",2,"8–12","Brust"],["Enges Rudern",2,"8–12","Rücken"],["Crunches an der Maschine",3,"10–15","Bauch"]]},
   Mi:{t:"Arme / Schultern",ex:[
     ["Trizepsdrücken am Kabel (SZ-Stange)",3,"8–12","Trizeps"],["SZ-Curls mit Pad (Preacher)",3,"8–12","Bizeps"],["Überkopf-Trizepsdrücken mit Seil",3,"10–12","Trizeps"],
     ["Curls hinter dem Körper am Kabel",3,"10–12","Bizeps"],["Seitheben am Kabel",3,"12–15","Schultern"],["Hammercurls",2,"10–12","Bizeps"],["Schulterdrücken",2,"6–10","Schultern"],["Reverse Butterfly (hintere Schulter)",2,"12–15","Schultern"]]},
-  Sa:{t:"Beine / Core",fix:["Kreuzheben","Hack Squat"],ex:[
-    ["Kreuzheben",3,"4–6","Beine"],["Hack Squat",3,"6–10","Beine"],["Beinbeuger",3,"10–12","Beine"],["Hängendes Beinheben",3,"10–15","Bauch"]]},
+  Sa:{t:"Beine / Core",fix:["Kreuzheben","Hack Squat","Hängendes Beinheben","Crunches an der Maschine"],ex:[
+    ["Kreuzheben",3,"4–6","Beine"],["Hack Squat",3,"6–10","Beine"],["Hängendes Beinheben",3,"10–15","Bauch"],["Crunches an der Maschine",3,"10–15","Bauch"]]},
   So:{t:"Oberkörper",ex:[
-    ["KH-Bankdrücken",3,"6–10","Brust"],["Rudern / Latzug",3,"8–12","Rücken"],["Flys",3,"10–15","Brust"],["Breites Rudern (oberer Rücken)",3,"8–12","Rücken"],
-    ["Seitheben",3,"12–15","Schultern"],["Trizepsdrücken mit Seil",3,"10–12","Trizeps"],["KH- oder Kabelcurls",3,"10–12","Bizeps"]]}
+    ["KH-Bankdrücken",3,"6–10","Brust"],["Latzug",3,"8–12","Rücken"],["Kabelturm Flys",3,"10–15","Brust"],["Breites Rudern (oberer Rücken)",3,"8–12","Rücken"],
+    ["KH-Seitheben",3,"12–15","Schultern"],["Trizepsdrücken mit Seil | Trizepsdrücken am Kabel (SZ-Stange)",3,"10–12","Trizeps"],["KH-Curls",3,"10–12","Bizeps"]]}
 };
+/* Wahl zwischen Übungen: im Plan mit „ | “ getrennt, im Training per Schalter */
+const OPT_SEP=" | ";
+const splitOpt=n=>String(n||"").split("|").map(x=>x.trim()).filter(Boolean);
 const LIB={
   Beine:["Kreuzheben","Hack Squat","Beinpresse","Beinstrecker","Beinbeuger","Rumänisches Kreuzheben","Bulgarian Split Squat","Hip Thrust","Ausfallschritte","Adduktoren-Maschine","Wadenheben"],
-  Bauch:["Hängendes Beinheben","Pallof-Press am Kabel","Crunches an der Maschine","Kabel-Crunches","Ab-Wheel","Plank"],
-  Bizeps:["SZ-Curls mit Pad (Preacher)","Hammercurls","Curls hinter dem Körper am Kabel","KH- oder Kabelcurls","Konzentrationscurls","Bizeps-Maschine"],
+  Bauch:["Hängendes Beinheben","Crunches an der Maschine","Kabel-Crunches","Pallof-Press am Kabel","Ab-Wheel","Plank"],
+  Bizeps:["SZ-Curls mit Pad (Preacher)","Hammercurls","Curls hinter dem Körper am Kabel","KH-Curls","Kabelcurls","Konzentrationscurls","Bizeps-Maschine"],
   Trizeps:["Trizepsdrücken mit Seil","Trizepsdrücken am Kabel (SZ-Stange)","Überkopf-Trizepsdrücken mit Seil","Dips","Trizeps-Maschine"],
-  Schultern:["Seitheben am Kabel","Seitheben","Schulterdrücken","Reverse Butterfly (hintere Schulter)","Face Pulls"],
-  Brust:["KH-Bankdrücken","Brustpresse konvergierend / KH-Bankdrücken","Schräge Brustpresse","Butterfly","Flys","Kabelzug-Crossover"],
-  Rücken:["Latzug / Klimmzüge / Rudern","Rudern / Latzug","Breites Rudern (oberer Rücken)","Enges Rudern","T-Bar-Rudern","Überzüge am Kabel"]
+  Schultern:["Seitheben am Kabel","KH-Seitheben","Schulterdrücken","Reverse Butterfly (hintere Schulter)","Face Pulls"],
+  Brust:["KH-Bankdrücken","Brustpresse konvergierend","Schräge Brustpresse","Butterfly Maschine","Kabelturm Flys"],
+  Rücken:["Latzug","Klimmzüge","Breites Rudern (oberer Rücken)","Enges Rudern","T-Bar-Rudern","Überzüge am Kabel"]
 };
 const GROUPS=["Brust","Rücken","Schultern","Bizeps","Trizeps","Beine","Bauch"];
-const GROUP={};Object.entries(LIB).forEach(([g,l])=>l.forEach(n=>GROUP[n]=GROUP[n]||g));Object.values(PLAN).forEach(p=>p.ex.forEach(e=>GROUP[e[0]]=e[3]));
+const GROUP={};Object.entries(LIB).forEach(([g,l])=>l.forEach(n=>GROUP[n]=GROUP[n]||g));Object.values(PLAN).forEach(p=>p.ex.forEach(e=>splitOpt(e[0]).forEach(n=>GROUP[n]=e[3])));
 const groupOf=n=>GROUP[n]||"Sonstiges";
 
 /* ---------- helpers ---------- */
@@ -469,18 +474,28 @@ function parseBody(rows){
   return Object.values(by).sort((a,b)=>a.d<b.d?-1:1);
 }
 function weights(){if(st.weight==null&&st.body==null)return [];const by={};(st.weight||[]).forEach(x=>by[x.d]=x);(st.body||[]).forEach(x=>{const m=by[x.d];by[x.d]=Object.assign({},x,{mm:m&&m.mm!=null?m.mm:null,bf:x.bf!=null?x.bf:(m?m.bf:null)})});return Object.values(by).sort((a,b)=>a.d<b.d?-1:1)}
-const ALIAS={"Seitheben (Maschine oder Kabel)":"Seitheben am Kabel","Reverse Butterfly":"Reverse Butterfly (hintere Schulter)"};
+/* alte Namen → aktuelle Namen, damit Verlauf und Bestwerte zusammenpassen und nichts doppelt auftaucht */
+const ALIAS={"Seitheben (Maschine oder Kabel)":"Seitheben am Kabel","Seitheben":"Seitheben am Kabel","Reverse Butterfly":"Reverse Butterfly (hintere Schulter)",
+  "Rudern / Latzug":"Latzug","Latzug / Klimmzüge / Rudern":"Klimmzüge","Brustpresse konvergierend / KH-Bankdrücken":"KH-Bankdrücken",
+  "Flys":"Kabelturm Flys","Kabelzug-Crossover":"Kabelturm Flys","Butterfly":"Butterfly Maschine","Seitheben KH":"KH-Seitheben","KH Seitheben":"KH-Seitheben",
+  "KH- oder Kabelcurls":"KH-Curls","KH Curls":"KH-Curls","Hack-Squat":"Hack Squat","Hack Squad":"Hack Squat","Hack-Squad":"Hack Squat","Beinheben":"Hängendes Beinheben","Crunches (Maschine)":"Crunches an der Maschine"};
+const canon=n=>{n=String(n||"").trim();return ALIAS[n]||n};
+const canonOpt=n=>splitOpt(n).map(canon).filter((x,i,a)=>a.indexOf(x)===i);
+const DEL_MARK="gelöscht";
 function parseTraining(rows){
-  const seen=new Set(),out=[];
-  rows.slice(1).forEach(r=>{const d=toIso(r[0]);let ex=String(r[2]||"").trim();ex=ALIAS[ex]||ex;if(!d||!ex)return;const id=String(r[7]||"");if(id&&seen.has(id))return;if(id)seen.add(id);
-    out.push({d,day:String(r[1]||""),ex,set:num(r[3])||0,kg:num(r[4])||0,reps:num(r[5])||0,note:r[6]||"",id})});
-  return out.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.set-b.set);
+  /* Pro ID gilt die letzte Zeile: so lassen sich gespeicherte Sätze nachträglich ändern oder löschen, ohne Zeilen zu überschreiben */
+  const by=new Map(),out=[];let k=0;
+  rows.slice(1).forEach(r=>{const d=toIso(r[0]);const ex=canon(r[2]);if(!d||!ex)return;const id=String(r[7]||"");
+    const o={d,day:String(r[1]||""),ex,set:num(r[3])||0,kg:num(r[4])||0,reps:num(r[5])||0,note:String(r[6]||""),id,k:k++};
+    if(id)by.set(id,o);else out.push(o)});
+  by.forEach(o=>{if(o.note!==DEL_MARK)out.push(o)});
+  return out.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.k-b.k);
 }
 function parseTpl(rows){
   const by={};
-  rows.slice(1).forEach(r=>{const day=String(r[0]||"").trim(),at=String(r[1]||"").trim(),name=String(r[3]||"").trim();if(!day||!at||!name)return;
-    const g=String(r[6]||"").trim();if(g&&!GROUP[name])GROUP[name]=g;
-    ((by[day]=by[day]||{})[at]=by[day][at]||[]).push({pos:num(r[2])||0,name,sets:Math.max(1,Math.round(num(r[4])||3)),reps:String(r[5]==null?"":r[5]),g:g||groupOf(name),fix:/^(ja|x|1|true|wahr)$/i.test(String(r[7]||"").trim())})});
+  rows.slice(1).forEach(r=>{const day=String(r[0]||"").trim(),at=String(r[1]||"").trim(),opts=canonOpt(r[3]);if(!day||!at||!opts.length)return;const name=opts.join(OPT_SEP);
+    const g=String(r[6]||"").trim();opts.forEach(n=>{if(g&&!GROUP[n])GROUP[n]=g});
+    ((by[day]=by[day]||{})[at]=by[day][at]||[]).push({pos:num(r[2])||0,name,sets:Math.max(1,Math.round(num(r[4])||3)),reps:String(r[5]==null?"":r[5]),g:g||groupOf(opts[0]),fix:/^(ja|x|1|true|wahr)$/i.test(String(r[7]||"").trim())})});
   const out={};Object.entries(by).forEach(([d,v])=>{const k=Object.keys(v).sort().pop();out[d]={at:k,ex:v[k].sort((a,b)=>a.pos-b.pos)}});return out;
 }
 function tplFor(day){
@@ -692,7 +707,7 @@ function rOverview(){
     <div class="legend"><span><i class="sw" style="background:var(--accent);border-radius:50%;width:10px;height:10px"></i>Training</span><span><i class="sw" style="background:var(--good);border-radius:50%;width:7px;height:7px"></i>Kalorien im Ziel</span><span><i class="sw" style="background:var(--warn);border-radius:50%;width:7px;height:7px"></i>daneben</span></div></div>`;
   // tiles
   const best=n=>{const hh=exHistory(n).filter(x=>x.best).slice(-7);return hh};
-  const PREF=["Kreuzheben","Hack Squat","KH-Bankdrücken","Brustpresse konvergierend / KH-Bankdrücken","Schulterdrücken"];
+  const PREF=["Kreuzheben","Hack Squat","KH-Bankdrücken","Schulterdrücken"];
   const lifts=[...new Set((st.training||[]).map(r=>r.ex))].map(n=>({n,c:Math.min(exHistory(n).filter(x=>x.best).length,4)+(PREF.includes(n)?0.5:0)})).filter(x=>x.c>=1).sort((a,b)=>b.c-a.c).slice(0,2).map(x=>x.n);
   const r=ring(lg?today.kcal:0,kT,"var(--accent)",`<span class="rc"><b>${lg?fmt(today.kcal):"–"}</b><small>/ ${fmt(kT)}</small></span>`,true);
   h+=`<div class="tiles">`;
@@ -702,12 +717,12 @@ function rOverview(){
   const sw=[];for(let i=7;i>=0;i--)sw.push(weekStart(addDays(t,-7*i)));const swc=sw.map(w=>ss.filter(s=>s.d>=w&&s.d<addDays(w,7)).length);
   h+=tile({go:"training",t:"Trainings",s:"Pro Woche, 8 Wochen",body:spark(swc,"var(--accent)",{ref:4}),val:`${sess.length}<small>/ 4 diese Woche</small>`});
   h+=tile({go:"ernaehrung",t:"Makros",s:"Heute",body:`<div class="macros">${[["Protein","p",PROTEIN,"var(--prot)"],["KH","c",null,"var(--carb)"],["Fett","f",null,"var(--fat)"]].map(([l,k,g,c])=>{const v=lg?today[k]:null;const ref=g||avg(w7.map(x=>x[k]))||1;return `<div><div class="ml"><span>${l}</span><span class="num">${v!=null?fmt(v):"–"} g</span></div><div class="gbar sm"><span style="width:${Math.min(100,(v||0)/ref/1.3*100)}%;background:${c}"></span></div></div>`}).join("")}</div>`,val:`Ø ${fmt(k7)}<small>kcal / 7 Tage</small>`});
-  lifts.forEach(n=>{const hh=best(n);h+=tile({go:"training",t:esc(n.replace(" / KH-Bankdrücken","")),s:"Letzte "+hh.length+" Trainings",body:spark(hh.map(x=>x.best),"var(--gold)"),val:`${fmt(hh[hh.length-1].best,1)}<small>kg e1RM</small>`})});
+  lifts.forEach(n=>{const hh=best(n);h+=tile({go:"training",t:esc(n),s:"Letzte "+hh.length+" Trainings",body:spark(hh.map(x=>x.best),"var(--gold)"),val:`${fmt(hh[hh.length-1].best,1)}<small>kg e1RM</small>`})});
   h+=`</div>`;
   // next workout
   h+=`<div class="card hero2"><div class="head"><h3>Nächstes Training</h3>${nw?`<span class="chip acc">${nw.i===0?"heute":nw.i===1?"morgen":wd(nw.d)+", "+dm(nw.d)}</span>`:""}</div>
-    ${nw?`<div><div class="big" style="font-size:2rem">${esc(PLAN[nw.k].t)}</div><div class="sub">${tplFor(nw.k).length} Übungen · ${tplFor(nw.k).reduce((a,e)=>a+e.sets,0)} Sätze${nw.k==="Sa"?" · Kreuzheben und Hack Squat fest, Rest frei":""}</div></div>
-    <div class="chips">${tplFor(nw.k).slice(0,6).map(e=>`<span class="chip off">${esc(e.name)}</span>`).join("")}${tplFor(nw.k).length>6?`<span class="chip off">+${tplFor(nw.k).length-6}</span>`:""}</div>
+    ${nw?`<div><div class="big" style="font-size:2rem">${esc(PLAN[nw.k].t)}</div><div class="sub">${tplFor(nw.k).length} Übungen · ${tplFor(nw.k).reduce((a,e)=>a+e.sets,0)} Sätze${nw.k==="Sa"?" · alle fest, Extras frei":""}</div></div>
+    <div class="chips">${tplFor(nw.k).slice(0,6).map(e=>`<span class="chip off">${esc(splitOpt(e.name).join(" / "))}</span>`).join("")}${tplFor(nw.k).length>6?`<span class="chip off">+${tplFor(nw.k).length-6}</span>`:""}</div>
     <button class="btn primary big" type="button" data-act="startlog" data-day="${nw.k}" data-date="${nw.d}" style="align-self:flex-start">${nw.i===0?"Training starten":"Training ansehen"}</button>`:""}</div>`;
   const ps=st.plan?phaseSummary():null;const evs=st.plan?planEvents(t,addDays(t,45)).filter(e=>!(e.end&&e.d<t)||e.end>=t).slice(0,3):[];
   const dlNow=st.plan?planEvents(addDays(t,-7),t).find(e=>/deload/i.test(e.typ)&&e.end&&e.d<=t&&e.end>=t):null;
@@ -1131,13 +1146,22 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-e]")
 /* ---------- training ---------- */
 const DKEY="cockpit-drafts-v2";
 const mkSets=n=>Array.from({length:n},()=>({kg:"",reps:""}));
-function newDraft(date,day){return {date,day,touched:false,ex:tplFor(day).map(e=>({name:e.name,reps:e.reps,g:e.g||groupOf(e.name),fix:!!e.fix,sets:mkSets(e.sets)}))}}
-function getDraft(date,day){const all=store.get(DKEY,{});const k=date+"|"+day;if(all[k])return all[k];return newDraft(date,day)}
+function draftEx(name,reps,g,fix,sets){const o=splitOpt(name);return {name:o[0],opts:o.length>1?o:null,reps,g:g||groupOf(o[0]),fix:!!fix,sets}}
+function newDraft(date,day){return {date,day,touched:false,ex:tplFor(day).map(e=>draftEx(e.name,e.reps,e.g,e.fix,mkSets(e.sets)))}}
+function fixDraft(dr){dr.ex.forEach(e=>{if(e.opts){e.opts=e.opts.map(canon).filter((x,i,a)=>a.indexOf(x)===i)}e.name=canon(e.name)});return dr}
+function getDraft(date,day){const all=store.get(DKEY,{});const k=date+"|"+day;if(all[k])return fixDraft(all[k]);const sv=savedSession(date,day);if(sv)return editDraft(sv);return newDraft(date,day)}
+/* gespeicherte Einheiten */
+const dayKey=label=>{const k=String(label||"").split("·")[0].trim();return PLAN[k]?k:"Frei"};
+function savedSession(date,day){return sessions().find(s=>s.d===date&&dayKey(s.day)===day)||null}
+function editDraft(s){const day=dayKey(s.day);const ex=[];const by={};const t0=tplFor(day);
+  s.rows.forEach(r=>{let e=by[r.ex];if(!e){const t=t0.find(x=>splitOpt(x.name).map(canon).includes(r.ex));e=by[r.ex]={name:r.ex,opts:null,reps:t?t.reps:"",g:groupOf(r.ex),fix:!!(t&&t.fix),sets:[]};ex.push(e)}
+    e.sets.push({kg:r.kg?String(r.kg).replace(".",","):"",reps:String(r.reps),id:r.id})});
+  return {date:s.d,day,touched:false,edit:{d:s.d,label:s.day,day,old:s.rows.filter(r=>r.id).map(r=>[r.id,r.ex])},ex}}
 function putDraft(dr){dr.touched=true;const all=store.get(DKEY,{});all[dr.date+"|"+dr.day]=dr;store.set(DKEY,all)}
 function dropDraft(dr){const all=store.get(DKEY,{});delete all[dr.date+"|"+dr.day];store.set(DKEY,all)}
 let cur=null;
 function lastFor(name,beforeDate){const h=exHistory(name).filter(x=>x.d<beforeDate);return h[h.length-1]||null}
-function filledSets(dr){const out=[];dr.ex.forEach(e=>e.sets.forEach(s=>{const r=num(s.reps);if(r&&r>0)out.push({ex:e.name,kg:num(s.kg)||0,reps:r})}));return out}
+function filledSets(dr){const out=[];dr.ex.forEach(e=>e.sets.forEach(s=>{const r=num(s.reps);if(r&&r>0)out.push({ex:e.name,kg:num(s.kg)||0,reps:r,id:s.id||""})}));return out}
 const topRep=r=>{const m=String(r||"").match(/\d+/g);return m?Math.max(...m.map(Number)):null};
 function progressHint(e,last){const up=topRep(e.reps);if(!last||!up)return "";const ok=last.sets.length>=1&&last.sets.every(s=>s.reps>=up);
   return ok?statusChip("good","Gewicht steigern: letztes Mal alle Sätze ≥ "+up):""}
@@ -1146,7 +1170,7 @@ function allExNames(){return [...new Set((st.training||[]).map(r=>r.ex).concat(O
 function exCard(e,i,dr){
   const last=lastFor(e.name,dr.date);const n=dr.ex.length;
   let h=`<div class="ex" data-ex="${i}"><div class="t"><span class="no">${i+1}</span><div style="min-width:0"><div class="name">${esc(e.name)}</div>
-    <div class="meta"><span class="chip off">${esc(e.g||groupOf(e.name))}</span>${e.fix?`<span class="chip acc">${IC.lock} fest</span>`:""}<span class="sub num">${e.sets.length} × ${esc(e.reps||"frei")}</span></div></div>
+    <div class="meta"><span class="chip off">${esc(e.g||groupOf(e.name))}</span>${e.fix?`<span class="chip acc">${IC.lock} fest</span>`:""}<span class="sub num">${e.sets.length} × ${esc(e.reps||"frei")}</span></div>${e.opts?`<div class="seg opt" role="group" aria-label="Übung wählen">${e.opts.map(o=>`<button type="button" data-act="opt" data-i="${i}" data-name="${esc(o)}" aria-pressed="${o===e.name}">${esc(o)}</button>`).join("")}</div>`:""}</div>
     <div class="tools"><button class="mini" type="button" data-act="mvup" data-i="${i}" aria-label="Nach oben"${i===0?" disabled":""}>${IC.up}</button><button class="mini" type="button" data-act="mvdn" data-i="${i}" aria-label="Nach unten"${i===n-1?" disabled":""}>${IC.down}</button><button class="mini" type="button" data-act="swap" data-i="${i}" aria-label="Übung tauschen" title="Tauschen">${IC.swap}</button><button class="mini" type="button" data-act="rmex" data-i="${i}" aria-label="Übung entfernen" title="Entfernen">${IC.del}</button></div></div>`;
   if(st.swapI===i){h+=`<div class="panel"><div class="field"><label for="swapIn">Tauschen gegen</label><input id="swapIn" list="exList" placeholder="z. B. Beinpresse" autocomplete="off"></div>
     <div class="chips">${(LIB[e.g||groupOf(e.name)]||[]).filter(x=>x!==e.name).slice(0,8).map(x=>`<button class="chipbtn" type="button" data-act="swapto" data-i="${i}" data-name="${esc(x)}">${esc(x)}</button>`).join("")}</div>
@@ -1163,20 +1187,36 @@ function addPanel(dr){
   const prefer=dr.day==="Sa"?["Beine","Bauch","Bizeps","Trizeps"]:GROUPS;
   const g=st.addG||prefer[0];const have=new Set(dr.ex.map(e=>e.name));
   const order=prefer.concat(GROUPS.filter(x=>!prefer.includes(x)));
-  return `<div class="ex"><div class="head" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Übung hinzufügen</h3>${dr.day==="Sa"?'<span class="sub">Freie Wahl nach Kreuzheben und Hack Squat</span>':""}</div>
+  return `<div class="ex"><div class="head" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3>Übung hinzufügen</h3>${dr.day==="Sa"?'<span class="sub">Zusätzlich frei wählbar</span>':""}</div>
     <div class="chips" role="group" aria-label="Muskelgruppe">${order.map(x=>`<button class="chipbtn" type="button" data-act="addg" data-g="${x}" aria-pressed="${x===g}">${x}</button>`).join("")}</div>
     <div class="chips">${(LIB[g]||[]).filter(x=>!have.has(x)).map(x=>`<button class="chipbtn add" type="button" data-act="pickex" data-name="${esc(x)}" data-g="${g}">${esc(x)}</button>`).join("")||'<span class="sub">Alle Übungen dieser Gruppe sind schon drin.</span>'}</div>
     <div class="row"><div class="field" style="flex:1;min-width:10em"><label for="newEx">Eigene Übung</label><input id="newEx" placeholder="z. B. Dips an der Maschine" list="exList" autocomplete="off"></div><button class="btn" type="button" data-act="addex" data-g="${g}">Als ${g} hinzufügen</button></div></div>`;
+}
+function historyHTML(){
+  const ss=sessions().slice().reverse();
+  if(!ss.length)return '<div class="card"><p class="empty">Noch keine Trainings gespeichert.</p></div>';
+  const lim=st.histN||12;
+  let h=`<div class="card"><p class="sub" style="margin:0">Deine gespeicherten Einheiten, neueste zuerst. Mit „Ansehen und nachtragen“ öffnest du eine Einheit, änderst Werte oder trägst vergessene Sätze und Übungen nach. Ein Training, das ganz fehlt, trägst du unter „Eintragen“ mit dem passenden Datum ein.</p></div>`;
+  h+=ss.slice(0,lim).map(s=>{const by={};const order=[];s.rows.forEach(r=>{if(!by[r.ex]){by[r.ex]=[];order.push(r.ex)}by[r.ex].push(r)});
+    const vol=s.rows.reduce((a,r)=>a+r.kg*r.reps,0);const day=dayKey(s.day);
+    return `<div class="ex"><div class="t"><div style="min-width:0"><div class="name">${wd(s.d)}, ${dmy(s.d)} · ${esc(s.day.split("·").slice(1).join("·").trim()||s.day||"Training")}</div>
+      <div class="meta"><span class="sub num">${order.length} Übungen · ${s.rows.length} Sätze${vol?" · "+fmt(vol)+" kg bewegt":""}</span></div></div></div>
+      <div class="tbl"><table><tbody>${order.map(n=>`<tr><td style="white-space:normal">${esc(n)}</td><td class="r num" style="white-space:normal">${by[n].map(r=>(r.kg?fmt(r.kg,r.kg%1?1:0)+"×":"")+r.reps).join(" · ")}</td></tr>`).join("")}</tbody></table></div>
+      <div class="row"><button class="btn" type="button" data-act="editsess" data-date="${s.d}" data-day="${day}">Ansehen und nachtragen</button></div></div>`}).join("");
+  if(ss.length>lim)h+=`<div class="row"><button class="btn" type="button" data-act="histmore">Ältere Trainings zeigen</button></div>`;
+  return h;
 }
 function rTraining(){
   const el=$("v-training");
   let h=srcNote("training")+`<div class="row" style="justify-content:space-between;align-items:center"><div class="seg" role="group" aria-label="Ansicht">
     <button type="button" id="tm-log" data-tmode="log" aria-pressed="${st.tmode==="log"}">Eintragen</button>
+    <button type="button" id="tm-hist" data-tmode="hist" aria-pressed="${st.tmode==="hist"}">Verlauf</button>
     <button type="button" id="tm-prog" data-tmode="prog" aria-pressed="${st.tmode==="prog"}">Fortschritt</button></div>
     <a class="sub" href="${DATA_URL}" target="_blank" rel="noopener">Tabelle öffnen</a></div>`;
   if(st.tmode==="log"){
     if(!cur){const t=TODAY();cur=getDraft(t,planFor(t))}
     const dr=cur;const n=filledSets(dr).length;const custom=st.tpl&&st.tpl[dr.day];
+    if(dr.edit)h+=`<div class="note"><b>Gespeichertes Training vom ${wd(dr.edit.d)}, ${dm(dr.edit.d)}.</b> Du kannst Werte ändern, Sätze oder Übungen nachtragen und Sätze entfernen. „Änderungen speichern“ übernimmt alles. <button class="linkbtn" type="button" data-act="editx">Abbrechen</button></div>`;
     h+=`<div class="card"><div class="row">
       <div class="field"><label for="lgDate">Datum</label><input type="date" id="lgDate" value="${dr.date}"></div>
       <div class="field" style="flex:1;min-width:11em"><label for="lgDay">Trainingstag</label><select id="lgDay">${Object.entries(PLAN).map(([k,p])=>`<option value="${k}"${k===dr.day?" selected":""}>${k} · ${esc(p.t)}</option>`).join("")}<option value="Frei"${dr.day==="Frei"?" selected":""}>Freies Training</option></select></div></div>
@@ -1187,10 +1227,11 @@ function rTraining(){
     h+=addPanel(dr);
     h+=`<datalist id="exList">${allExNames().map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`;
     if(dr.day!=="Frei")h+=`<div class="row" style="justify-content:space-between;align-items:center"><button class="btn" type="button" data-act="savetpl">Als Standard für ${dr.day} merken</button>${custom?`<button class="linkbtn" type="button" data-act="resettpl">Ursprünglichen ${dr.day}-Plan laden</button>`:""}</div>`;
-    h+=`<div class="savebar"><span class="sub" id="setCount">${n} ${n===1?"Satz":"Sätze"} ausgefüllt</span><button class="btn primary big" type="button" id="saveTr" data-act="savetr"${n?"":" disabled"}>Training speichern</button></div>`;
+    h+=`<div class="savebar"><span class="sub" id="setCount">${n} ${n===1?"Satz":"Sätze"} ausgefüllt</span><button class="btn primary big" type="button" id="saveTr" data-act="savetr"${n||dr.edit?"":" disabled"}>${dr.edit?"Änderungen speichern":"Training speichern"}</button></div>`;
     el.innerHTML=h;return;
   }
   if(loading("training")){el.innerHTML=h+'<div class="card"><p class="empty">Lädt Trainingsdaten …</p></div>';return}
+  if(st.tmode==="hist"){el.innerHTML=h+historyHTML();return}
   const tr=st.training||[];
   if(!tr.length){el.innerHTML=h+'<div class="card"><p class="empty">Noch keine Trainings gespeichert. Trag dein nächstes Training unter „Eintragen“ ein.</p></div>';return}
   const names=[...new Set(tr.slice().reverse().map(r=>r.ex))];
@@ -1285,9 +1326,11 @@ function rBody(){
 }
 
 /* ---------- events ---------- */
-document.addEventListener("input",e=>{const x=e.target;if(x.dataset&&x.dataset.f&&cur){cur.ex[+x.dataset.i].sets[+x.dataset.j][x.dataset.f]=x.value;putDraft(cur);const n=filledSets(cur).length;const c=$("setCount");if(c)c.textContent=n+" "+(n===1?"Satz":"Sätze")+" ausgefüllt";const b=$("saveTr");if(b)b.disabled=!n}});
+document.addEventListener("input",e=>{const x=e.target;if(x.dataset&&x.dataset.f&&cur){cur.ex[+x.dataset.i].sets[+x.dataset.j][x.dataset.f]=x.value;putDraft(cur);const n=filledSets(cur).length;const c=$("setCount");if(c)c.textContent=n+" "+(n===1?"Satz":"Sätze")+" ausgefüllt";const b=$("saveTr");if(b)b.disabled=!n&&!cur.edit}});
 document.addEventListener("change",e=>{const x=e.target;
-  if(x.id==="lgDate"||x.id==="lgDay"){const d=$("lgDate").value||TODAY();const day=$("lgDay").value;cur=getDraft(d,day);st.swapI=null;st.addG=null;render()}
+  if(x.id==="lgDate"||x.id==="lgDay"){const d=$("lgDate").value||TODAY();const day=$("lgDay").value;
+    if(cur&&cur.edit&&cur.date===d){cur.day=day;putDraft(cur);render();return}
+    cur=getDraft(d,day);st.swapI=null;st.addG=null;render()}
   if(x.id==="exSel"){st.exSel=x.value;render()}
 });
 const keepScroll=fn=>{const y=window.scrollY;fn();render();window.scrollTo(0,y)};
@@ -1298,16 +1341,20 @@ document.addEventListener("click",async e=>{
   if(b.dataset.tmode){st.tmode=b.dataset.tmode;render();return}
   const a=b.dataset.act,i=+b.dataset.i;
   if(a==="startlog"){cur=getDraft(b.dataset.date,b.dataset.day);st.tmode="log";if(location.hash==="#training")show();else location.hash="training";return}
+  if(a==="editsess"){const sv=savedSession(b.dataset.date,b.dataset.day);if(!sv)return;cur=editDraft(sv);putDraft(cur);st.tmode="log";st.swapI=null;render();window.scrollTo(0,0);return}
+  if(a==="editx"){dropDraft(cur);cur=null;st.tmode="hist";render();return}
+  if(a==="histmore"){keepScroll(()=>{st.histN=(st.histN||12)+12});return}
+  if(a==="opt"){keepScroll(()=>{const ex=cur.ex[i];ex.name=b.dataset.name;ex.g=GROUP[ex.name]||ex.g;putDraft(cur)});return}
   if(a==="mvup"||a==="mvdn"){const j=a==="mvup"?i-1:i+1;if(j<0||j>=cur.ex.length)return;keepScroll(()=>{const t=cur.ex[i];cur.ex[i]=cur.ex[j];cur.ex[j]=t;st.swapI=null;putDraft(cur)});return}
   if(a==="rmex"){const ex=cur.ex[i];keepScroll(()=>{cur.ex.splice(i,1);st.swapI=null;putDraft(cur)});toast(ex.name+" entfernt");return}
   if(a==="swap"){keepScroll(()=>{st.swapI=st.swapI===i?null:i});const inp=$("swapIn");if(inp)inp.focus();return}
   if(a==="swapx"){keepScroll(()=>{st.swapI=null});return}
-  if(a==="swapto"||a==="swapok"){const v=(a==="swapto"?b.dataset.name:($("swapIn")||{}).value||"").trim();if(!v)return;keepScroll(()=>{const ex=cur.ex[i];ex.name=v;ex.g=GROUP[v]||ex.g;ex.fix=false;st.swapI=null;putDraft(cur)});return}
+  if(a==="swapto"||a==="swapok"){let v=(a==="swapto"?b.dataset.name:($("swapIn")||{}).value||"").trim();if(!v)return;keepScroll(()=>{const ex=cur.ex[i];v=canon(v);ex.name=v;ex.opts=ex.opts&&ex.opts.includes(v)?ex.opts:null;ex.g=GROUP[v]||ex.g;ex.fix=false;st.swapI=null;putDraft(cur)});return}
   if(a==="addset"){keepScroll(()=>{cur.ex[i].sets.push({kg:"",reps:""});putDraft(cur)});return}
   if(a==="rmset"){const ex=cur.ex[i];if(ex.sets.length<2)return;keepScroll(()=>{ex.sets.splice(+b.dataset.j,1);putDraft(cur)});return}
   if(a==="copylast"){const ex=cur.ex[i];const last=lastFor(ex.name,cur.date);if(last)keepScroll(()=>{last.sets.forEach((s,j)=>{if(!ex.sets[j])ex.sets.push({kg:"",reps:""});ex.sets[j]={kg:s.kg?fmt(s.kg,1):"",reps:String(s.reps)}});putDraft(cur)});return}
   if(a==="addg"){keepScroll(()=>{st.addG=b.dataset.g});return}
-  if(a==="pickex"||a==="addex"){const v=a==="pickex"?b.dataset.name:($("newEx").value||"").trim();if(!v)return;const gg=GROUP[v]||b.dataset.g;if(!GROUP[v])GROUP[v]=gg;
+  if(a==="pickex"||a==="addex"){const v=canon(a==="pickex"?b.dataset.name:($("newEx").value||"").trim());if(!v)return;if(cur.ex.some(x=>x.name===v)){toast(v+" ist schon drin");return}const gg=GROUP[v]||b.dataset.g;if(!GROUP[v])GROUP[v]=gg;
     keepScroll(()=>{cur.ex.push({name:v,reps:gg==="Bauch"?"10–15":"8–12",g:gg,fix:false,sets:mkSets(3)});putDraft(cur)});toast(v+" hinzugefügt");return}
   if(a==="savetpl")return saveTemplate(b,false);
   if(a==="resettpl")return saveTemplate(b,true);
@@ -1321,7 +1368,7 @@ async function append(range,values){if(!mcp)throw {code:"nocfg"};return mcp.call
 async function saveTemplate(btn,reset){
   if(!mcp){toast("Speichern geht nur in claude.ai oder der Claude-App.");return}
   const dr=cur;const day=dr.day;if(!PLAN[day])return;
-  const list=reset?PLAN[day].ex.map(e=>({name:e[0],sets:mkSets(e[1]),reps:e[2],g:e[3],fix:!!(PLAN[day].fix&&PLAN[day].fix.includes(e[0]))})):dr.ex;
+  const list=(reset?PLAN[day].ex.map(e=>({name:e[0],sets:mkSets(e[1]),reps:e[2],g:e[3],fix:!!(PLAN[day].fix&&PLAN[day].fix.includes(e[0]))})):dr.ex).map(e=>Object.assign({},e,{name:e.opts?e.opts.join(OPT_SEP):e.name}));
   if(!list.length){toast("Ein Standard braucht mindestens eine Übung.");return}
   const at="v"+Date.now();
   const rows=list.map((e,k)=>[day,at,k+1,e.name,e.sets.length,String(e.reps||"").replace(/-/g,"–"),e.g||groupOf(e.name),e.fix?"ja":""]);
@@ -1334,21 +1381,28 @@ async function saveTemplate(btn,reset){
 }
 async function saveTraining(btn){
   if(!mcp){toast("Speichern geht nur in claude.ai oder der Claude-App.");return}
-  const dr=cur;const sets=filledSets(dr);if(!sets.length)return;
+  const dr=cur;const sets=filledSets(dr);if(!sets.length&&!dr.edit)return;
   const sid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const label=dr.day==="Frei"?"Frei":dr.day+" · "+(PLAN[dr.day]?PLAN[dr.day].t:"");
-  const cnt={};const rows=sets.map((s,i)=>{cnt[s.ex]=(cnt[s.ex]||0)+1;return [dr.date,label,s.ex,cnt[s.ex],s.kg,s.reps,"",sid+"-"+i]});
+  const newLabel=dr.day==="Frei"?"Frei":dr.day+" · "+(PLAN[dr.day]?PLAN[dr.day].t:"");
+  const label=dr.edit&&dr.edit.day===dr.day?dr.edit.label:newLabel;
+  const cnt={};const rows=sets.map((s,i)=>{cnt[s.ex]=(cnt[s.ex]||0)+1;return [dr.date,label,s.ex,cnt[s.ex],s.kg,s.reps,"",s.id||sid+"-"+i]});
+  if(dr.edit){const used=new Set(sets.map(s=>s.id).filter(Boolean));
+    dr.edit.old.filter(([id])=>!used.has(id)).forEach(([id,ex])=>rows.push([dr.edit.d,dr.edit.label,ex,0,0,0,DEL_MARK,id]));
+    if(!sets.length&&!confirmDelete(btn))return}
   btn.disabled=true;btn.textContent="Speichere …";
-  try{await append("Training!A1",rows);dropDraft(dr);cur=null;toast(rows.length+" Sätze gespeichert");mcp.invalidate(S,"get_values").catch(()=>{});st.tmode="prog";render()}
+  const done=()=>{dropDraft(dr);cur=null;mcp.invalidate(S,"get_values").catch(()=>{});st.tmode=dr.edit?"hist":"prog";render()};
+  try{await append("Training!A1",rows);toast(dr.edit?"Änderungen gespeichert":rows.length+" Sätze gespeichert");done()}
   catch(err){
     if(["server_unavailable","upstream_error","cancelled"].includes(err.code)){
-      try{const res=await mcp.callTool(S,"get_values",{spreadsheetId:DATA,range:RANGES.training},{cache:false});const ok=rowsOf(res).some(r=>String(r[7]||"").startsWith(sid));
-        if(ok){dropDraft(dr);cur=null;toast("Gespeichert");mcp.invalidate(S,"get_values").catch(()=>{});render();return}}catch(e2){}
+      try{const res=await mcp.callTool(S,"get_values",{spreadsheetId:DATA,range:RANGES.training},{cache:false});const last=rows[rows.length-1];const ok=rowsOf(res).some(r=>String(r[7]||"")===last[7]&&String(r[5])===String(last[5])&&String(r[0]).slice(0,10)===last[0]);
+        if(ok){toast("Gespeichert");done();return}}catch(e2){}
       toast("Speichern hat nicht geklappt. Dein Entwurf ist noch da, versuch es gleich nochmal.");
     } else toast(errText(err));
-    btn.disabled=false;btn.textContent="Training speichern";
+    btn.disabled=false;btn.textContent=dr.edit?"Änderungen speichern":"Training speichern";
   }
 }
+/* Zweimal tippen statt Browser-Dialog: ganze Einheit löschen */
+function confirmDelete(btn){if(btn.dataset.sure)return true;btn.dataset.sure="1";btn.textContent="Ganze Einheit löschen? Nochmal tippen";btn.classList.add("danger");setTimeout(()=>{if(btn.isConnected){delete btn.dataset.sure;btn.textContent="Änderungen speichern";btn.classList.remove("danger")}},4000);return false}
 async function saveWeight(btn){
   if(!mcp){toast("Speichern geht nur in claude.ai oder der Claude-App.");return}
   const d=$("wDate").value||TODAY(),kg=num($("wKg").value),bf=num($("wBf").value),mm=num($("wMm").value);
@@ -1368,7 +1422,7 @@ function startWatches(){
     unsub.push(mcp.watchTool(S,"get_values",{spreadsheetId:SRC[k],range},ev=>{
       const sk=k==="nutrition"?"nutriRaw":k;
       if(ev.type==="data"){st[sk]=parse[k](rowsOf(ev.result));st.at[k]=ev.result.cache?ev.result.cache.storedAt:Date.now();delete st.err[k];
-        if(k==="tpl"&&cur&&!cur.touched)cur=null;}
+        if((k==="tpl"||k==="training")&&cur&&!cur.touched)cur=null;}
       else{const c=ev.error.code;st.err[k]=ev.error;if(["needs_reauth","server_not_connected","blocked_by_policy","approval_required","not_in_manifest"].includes(c)){st[sk]=null}}
       if(ev.type==="error"&&st[sk]==null&&ev.error.code==="tool_error"&&k!=="nutrition")st[k]=k==="tpl"?{}:[];
       if(k==="nutrition"||k==="tb")mergeNutrition();
