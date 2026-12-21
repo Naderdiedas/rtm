@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0d0f12"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="RTM">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0}img{max-width:100%}</style>
@@ -296,8 +296,23 @@ svg.spark{width:100%;height:auto;display:block;overflow:visible}
 .e-stack i{height:100%}
 .e-search{width:100%}
 .e-scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30}
-.e-sheet{position:fixed;left:0;right:0;bottom:0;z-index:31;max-height:90vh;overflow-y:auto;background:var(--surface);border-radius:22px 22px 0 0;border-top:1px solid var(--line);padding:14px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.e-sheet{position:fixed;left:0;right:0;bottom:var(--kb,0px);z-index:31;max-height:90vh;max-height:calc(92dvh - var(--kb,0px));overscroll-behavior:contain;overflow-y:auto;background:var(--surface);border-radius:22px 22px 0 0;border-top:1px solid var(--line);padding:14px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .e-sheet .in{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.e-sheet.tall{height:calc(92dvh - var(--kb,0px))}
+.e-sticky{position:sticky;top:-14px;z-index:2;background:var(--surface);margin:-6px 0;padding:6px 0}
+body.kb .nav{display:none}
+body.kb .toast{bottom:calc(var(--kb,0px) + 16px)}
+.toast{display:flex;gap:12px;align-items:center}.toast button{appearance:none;border:0;background:none;color:var(--accent);font:inherit;font-weight:700;padding:4px 2px}
+.e-quick{display:flex;flex-direction:column}
+.e-q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.e-q:first-child{border-top:0}
+.e-q>b{font-weight:500;overflow-wrap:anywhere}
+.e-qb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.e-qb button{appearance:none;min-height:44px;min-width:64px;border:1px solid var(--line);background:var(--surface2);color:var(--fg);border-radius:12px;padding:5px 10px;font:inherit;font-weight:600;font-size:.88rem;display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.e-qb button small{font-weight:400;color:var(--muted);font-size:.72rem;font-family:var(--mono)}
+.e-qb button.ok{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-strong)}
+.e-pend{color:var(--warn)}
+.e-pin{appearance:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;width:100%;color:var(--fg);font:inherit}.e-pin:first-child{border-top:0}
+.e-pin i{font-style:normal;font-weight:700;color:var(--muted)}.e-pin[aria-pressed="true"] i{color:var(--accent-strong)}
 .e-grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto}
 .e-sh{display:flex;justify-content:space-between;align-items:start;gap:10px}
 .e-sh h2{font-size:1.35rem}
@@ -426,7 +441,7 @@ function toIso(v){
   return null;
 }
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-function toast(msg){document.querySelectorAll(".toast").forEach(t=>t.remove());const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3400)}
+function toast(msg,act){document.querySelectorAll(".toast").forEach(t=>t.remove());const t=document.createElement("div");t.className="toast";t.setAttribute("role","status");const sp=document.createElement("span");sp.textContent=msg;t.appendChild(sp);if(act){const b=document.createElement("button");b.type="button";b.textContent=act.label;b.addEventListener("click",()=>{t.remove();act.fn()});t.appendChild(b)}document.body.appendChild(t);setTimeout(()=>t.remove(),act?5500:3400)}
 const e1rm=(kg,r)=>kg>0&&r>0?kg*(1+Math.min(r,15)/30):null;
 const IC={
   up:'<svg class="ic" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>',
@@ -648,7 +663,8 @@ const errText=e=>e.code==="tool_error"?("Google Sheets meldet einen Fehler: "+(e
 function renderStatus(){
   const p=$("syncPill"),t=$("syncText");const errs=Object.entries(st.err).filter(([k,e])=>e&&!SOFT.includes(k)).map(([k,e])=>e);
   const times=Object.values(st.at).filter(Boolean);
-  if(errs.length){p.className="pill err";t.textContent="Problem beim Laden"}
+  if(outbox.length){p.className=outErr?"pill err":"pill load";t.textContent=(outErr?"Nicht gesendet: ":"Speichert ")+outbox.length+(outErr?"":" …")}
+  else if(errs.length){p.className="pill err";t.textContent="Problem beim Laden"}
   else if(times.length){p.className="pill ok";const d=new Date(Math.min(...times));t.textContent=d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"})+", "+d.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}
   const b=$("banner");if($("setup"))return;const codes=[...new Set(errs.map(e=>e.code))].filter(c=>c!=="nocfg");
   if(!errs.length){b.hidden=true;b.innerHTML="";return}
@@ -763,11 +779,29 @@ const r0=v=>v==null||!isFinite(v)?"–":fmt(Math.round(v));
 const recipes=()=>(st.rez||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"de"));
 const recById=id=>(st.rez||[]).find(r=>r.id===id);
 
-async function appendDoc(sheet,id,data,status){const at=Date.now();await append(sheet+"!A1",[[id,at,JSON.stringify(data),status||""]]);
+async function appendDoc(sheet,id,data,status){const at=Date.now();queue(sheet+"!A1",[id,at,JSON.stringify(data),status||""]);
   const key={Rezepte:"rez",Ideen:"idee",Favoriten:"fav"}[sheet];const list=(st[key]||[]).filter(x=>x.id!==id);if(status!=="gelöscht")list.push(Object.assign({},data,{id,at}));st[key]=list;return id}
 async function logEntry(e){const at=Date.now();const id=e.id||eid();
-  await append("Tagebuch!A1",[[e.d,e.meal,e.name,e.por,rnd(e.kcal),rnd(e.p),rnd(e.c),rnd(e.f),e.fi==null?"":rnd(e.fi),e.src||"",id,e.status||"",at]]);
-  st.tb=(st.tb||[]).filter(x=>x.id!==id);if(e.status!=="gelöscht")st.tb.push(Object.assign({},e,{id,at}));mergeNutrition();return id}
+  queue("Tagebuch!A1",[e.d,e.meal,e.name,e.por,rnd(e.kcal),rnd(e.p),rnd(e.c),rnd(e.f),e.fi==null?"":rnd(e.fi),e.src||"",id,e.status||"",at]);
+  st.tb=(st.tb||[]).filter(x=>x.id!==id);if(e.status!=="gelöscht"){const n=Object.assign({},e,{id,at,pending:true});delete n.status;st.tb.push(n)}mergeNutrition();return id}
+/* Warteschlange: Einträge erscheinen sofort, gesendet wird im Hintergrund. Doppelt gesendete Zeilen
+   sind harmlos, weil pro ID die neueste Zeile gilt (gleiche ID + gleicher Stand = derselbe Eintrag). */
+const OUT_KEY="rtm-outbox";let outbox=store.get(OUT_KEY,[]);let flushing=false,flushTimer=null,outErr=null;
+const SHEET_KEY={Tagebuch:"tb",Rezepte:"rez",Ideen:"idee",Favoriten:"fav"};
+function queue(range,row){if(!mcp)throw {code:"nocfg"};outbox.push({range,row});store.set(OUT_KEY,outbox);renderStatus();setTimeout(flush,0)}
+async function flush(){if(flushing||!outbox.length||!mcp)return;flushing=true;clearTimeout(flushTimer);
+  try{while(outbox.length){const range=outbox[0].range;let n=0;while(n<outbox.length&&n<50&&outbox[n].range===range)n++;const rows=outbox.slice(0,n).map(x=>x.row);
+      try{await append(range,rows)}catch(err){outErr=err&&(err.code==="auth"||err.code==="tool_error")?err:{code:"offline"};break}
+      outbox.splice(0,n);store.set(OUT_KEY,outbox);outErr=null;
+      if(range.startsWith("Tagebuch!"))rows.forEach(r=>{const x=(st.tb||[]).find(e=>e.id===r[10]&&e.at===r[12]);if(x)delete x.pending})}}
+  finally{flushing=false}
+  if(outbox.length)flushTimer=setTimeout(flush,outErr&&outErr.code==="offline"?15000:60000);
+  renderStatus();const a=document.activeElement;if(current()==="ernaehrung"&&!ern.sheet&&!(a&&a.matches&&a.matches("input,textarea,select")))render()}
+function overlayPending(k){const sheet=Object.keys(SHEET_KEY).find(x=>SHEET_KEY[x]===k);if(!sheet||!st[k])return;
+  const rows=outbox.filter(it=>it.range.split("!")[0]===sheet).map(it=>it.row);if(!rows.length)return;
+  const idOf=r=>String(k==="tb"?r[10]:r[0]);const ids=new Set(rows.map(idOf));const add=(k==="tb"?parseDiary:parseDocs)([[]].concat(rows));
+  st[k]=st[k].filter(x=>!ids.has(x.id)).concat(add.map(x=>Object.assign(x,{pending:true})))}
+addEventListener("online",()=>flush());document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")flush()});
 const rnd=v=>v==null||!isFinite(v)?"":Math.round(v*10)/10;
 function saveErr(err){toast(err&&err.code==="tool_error"&&/nicht freigegeben/.test(err.message||"")?"Speichern geht erst, wenn das neue Apps-Script bereitgestellt ist (siehe ANLEITUNG).":errText(err||{code:"net"}))}
 
@@ -795,16 +829,44 @@ function rDiary(el){
     <div class="e-hero"><div class="e-ring"><svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="54" fill="none" stroke="var(--grid)" stroke-width="12"/><circle cx="66" cy="66" r="54" fill="none" stroke="${over?"var(--warn)":"var(--accent)"}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct)}"/></svg><div class="c"><b>${r0(tot.kcal)}</b><span>von ${fmt(g.kcal)} kcal</span></div></div>
     <div class="e-macs">${[["Protein",tot.p,g.p,"var(--prot)"],["Kohlenhydrate",tot.c,g.c,"var(--carb)"],["Fett",tot.f,g.f,"var(--fat)"],["Ballaststoffe",tot.fiN?tot.fi:null,g.fi,"var(--good)"]].map(([n,v,gg,c])=>`<div class="e-mac"><div class="t"><span>${n}</span><span>${v==null?"–":r0(v)} / ${fmt(gg)} g</span></div><div class="track"><i style="width:${Math.min((v||0)/gg,1)*100}%;background:${c}"></i></div></div>`).join("")}</div></div>
     <div class="e-chips"><span class="e-chip on">${tot.kcal<=g.kcal?"Noch "+r0(g.kcal-tot.kcal)+" kcal":r0(tot.kcal-g.kcal)+" kcal drüber"}</span><span class="e-chip">${tot.p<g.p?"Noch "+r0(g.p-tot.p)+" g Protein":"Protein erreicht"}</span>${(()=>{const p=phaseAt(d);return p?`<span class="e-chip">${esc(p.t)} · ${fmt(g.kcal)} kcal</span>`:""})()}</div></div>`;
-  const left=g.kcal-tot.kcal;
-  if(d===t&&left>150&&(st.rez||[]).length){const fits=(st.rez||[]).filter(r=>r.kcal&&r.protein&&r.kcal<=left&&r.kcal>=Math.min(250,left*0.25)).sort((a,b)=>b.protein/b.kcal-a.protein/a.kcal).slice(0,4);
-    if(fits.length)h+=`<div class="card"><span class="label">Passt noch heute</span><div class="e-list">${fits.map(r=>`<button type="button" class="e-row" data-e="rec" data-id="${esc(r.id)}"><span class="n"><b>${esc(r.name)}</b><small>${esc(r.kategorie||"")}</small></span><span class="k">${r0(r.kcal)} kcal<small>${r0(r.protein)} g Protein</small></span></button>`).join("")}</div></div>`}
+  if(outbox.length&&outErr)h+=`<div class="note err">${outbox.length} Eintr${outbox.length>1?"äge sind":"ag ist"} noch nicht in deiner Tabelle. ${outErr.code==="offline"?"Keine Verbindung, ich schicke sie automatisch nach.":esc(errText(outErr))} <button class="btn" type="button" data-e="flush">Jetzt senden</button></div>`;
+  h+=quickCard(d);
   const yest=diaryDay(addDays(d,-1));
   MEALS.forEach(([k,n])=>{const l=list.filter(e=>e.meal===k);const s=sumOf(l);const y=yest.filter(e=>e.meal===k);
     h+=`<section class="card"><div class="e-mealhead"><h3>${n}</h3><span class="num">${r0(s.kcal)} kcal${l.length?` · ${r0(s.p)} g P`:""}</span></div>
-      ${l.length?`<div class="e-list">${l.map(e=>`<button type="button" class="e-row" data-e="entry" data-id="${esc(e.id)}"><span class="n"><b>${esc(e.name)}</b><small>${fmt(e.por,e.por%1?1:0)} × · ${esc(e.src||"")}</small></span><span class="k">${r0(e.kcal)} kcal${e.p!=null?`<small>${r0(e.p)} g Protein</small>`:""}</span></button>`).join("")}</div>`:'<p class="sub" style="margin:0">Noch nichts eingetragen.</p>'}
+      ${l.length?`<div class="e-list">${l.map(e=>`<button type="button" class="e-row" data-e="entry" data-id="${esc(e.id)}"><span class="n"><b>${esc(e.name)}</b><small>${fmt(e.por,e.por%1?1:0)} × · ${esc(e.src||"")}${e.pending?' · <span class="e-pend">wird gespeichert …</span>':""}</small></span><span class="k">${r0(e.kcal)} kcal${e.p!=null?`<small>${r0(e.p)} g Protein</small>`:""}</span></button>`).join("")}</div>`:'<p class="sub" style="margin:0">Noch nichts eingetragen.</p>'}
       <div class="e-actions"><button type="button" class="e-add" data-e="add" data-m="${k}">+ ${n} hinzufügen</button>${!l.length&&y.length?`<button type="button" class="btn" data-e="copy" data-m="${k}">Wie gestern (${y.length})</button>`:""}</div></section>`});
   el.innerHTML=h;
 }
+
+/* --- Favoriten-Schnellwahl im Tagebuch: ein Tipp = eingetragen --- */
+const QKEY="rtm-quick",QDEF=["Kaffee mit Milch","Apfel","Skyr natur"];
+const quickPins=()=>store.get(QKEY,QDEF);
+const qNorm=s=>norm(s).replace(/\s+/g," ").trim();
+let qOpts={};
+function quickOpts(name){const key=qNorm(name);const hist=(st.tb||[]).filter(e=>qNorm(e.name)===key&&e.kcal!=null).sort((a,b)=>b.at-a.at);const by={};
+  hist.forEach(e=>{const m=/^([\d.,]+)\s*g\b\s*(?:·\s*(.*))?$/.exec(e.src||"");const g=m?num(m[1])*(e.por||1):null;const k=g!=null?"g"+g:"p"+(e.por||1)+"|"+(e.src||"");
+    if(!by[k])by[k]={n:0,g,label:g!=null?fmt(g)+" g":(e.por&&e.por!==1?fmt(e.por,e.por%1?1:0)+" ×":"1 ×"),e:{name:e.name,por:g!=null?1:e.por||1,kcal:e.kcal,p:e.p,c:e.c,f:e.f,fi:e.fi,src:g!=null?fmt(g)+" g"+(m[2]?" · "+m[2]:""):e.src},meals:{}};
+    by[k].n++;by[k].meals[e.meal]=(by[k].meals[e.meal]||0)+1});
+  let l=Object.values(by).sort((a,b)=>b.n-a.n).slice(0,3);
+  if(!l.length){const f=ownFoods().map(favToFood).concat(BASIS).find(o=>qNorm(o.name)===key);
+    if(f){const g=f.serving||100;const x=v=>v==null?null:v*g/100;l=[{g,label:fmt(g)+" g",e:{name:f.name,por:1,kcal:x(f.kcal),p:x(f.p),c:x(f.c),f:x(f.f),fi:x(f.fi),src:fmt(g)+" g · "+(f.src||"")},meals:{}}]}
+    else{const fv=(st.fav||[]).find(o=>qNorm(o.name)===key&&o.kcal!=null);if(fv)l=[{label:"1 ×",e:{name:fv.name,por:1,kcal:num(fv.kcal),p:num(fv.protein),c:num(fv.kh),f:num(fv.fett),fi:num(fv.bal),src:"Favorit"},meals:{}}]}}
+  return l.sort((a,b)=>(a.g==null?1e9:a.g)-(b.g==null?1e9:b.g))}
+function quickMeal(d){return ern.qmeal&&ern.qday===d?ern.qmeal:d===TODAY()?defaultMeal():"sn"}
+function quickCard(d){const pins=quickPins();qOpts={};const m=quickMeal(d);
+  const rows=pins.map(n=>{const o=quickOpts(n);qOpts[n]=o;return `<div class="e-q"><b>${esc(o[0]?o[0].e.name:n)}</b><div class="e-qb">${o.length?o.map((v,i)=>`<button type="button" data-e="qlog" data-n="${esc(n)}" data-i="${i}" aria-label="${esc(n)} ${esc(v.label)} eintragen">+ ${esc(v.label)}<small>${r0(v.e.kcal)} kcal</small></button>`).join(""):'<span class="sub">noch nie eingetragen</span>'}</div></div>`}).join("");
+  return `<div class="card"><div class="head"><span class="label">Favoriten</span><button class="btn" type="button" data-e="qedit">Anpassen</button></div>
+    ${pins.length?`<div class="e-quick">${rows}</div>`:'<p class="sub" style="margin:0">Keine Favoriten gewählt. Tipp auf „Anpassen“.</p>'}
+    <div class="e-chips" role="group" aria-label="Eintragen in">${MEALS.map(([k,n])=>`<button type="button" class="e-chip" data-e="qmeal" data-k="${k}" aria-pressed="${k===m}">${n}</button>`).join("")}</div></div>`}
+function quickEditSheet(){const pins=quickPins();const cut=addDays(TODAY(),-90);const cnt={};const nm={};
+  (st.tb||[]).filter(e=>e.d>=cut&&e.kcal!=null&&e.src!=="Claude"&&e.src!=="Schnell").forEach(e=>{const k=qNorm(e.name);cnt[k]=(cnt[k]||0)+1;nm[k]=nm[k]||e.name});
+  const others=Object.keys(cnt).filter(k=>!pins.some(p=>qNorm(p)===k)).sort((a,b)=>cnt[b]-cnt[a]).slice(0,20).map(k=>nm[k]);
+  const row=(n,on)=>`<button type="button" class="e-pin" data-e="qpin" data-n="${esc(n)}" aria-pressed="${on}"><span>${esc(n)}${cnt[qNorm(n)]?` <small class="sub">· ${cnt[qNorm(n)]}× in 90 Tagen</small>`:""}</span><i>${on?"✓ Favorit":"+ Favorit"}</i></button>`;
+  return head("Favoriten anpassen","Tagebuch")+`<p class="sub" style="margin:0">Deine Favoriten stehen oben im Tagebuch. Ein Tipp auf eine Menge trägt sofort ein. Die Mengen kommen aus deinen letzten Einträgen.</p>
+   <div><span class="label">Deine Favoriten</span><div class="e-list">${pins.map(n=>row(n,true)).join("")||'<p class="sub">Noch keine.</p>'}</div></div>
+   ${others.length?`<div><span class="label">Oft gegessen</span><div class="e-list">${others.map(n=>row(n,false)).join("")}</div></div>`:""}
+   <div class="e-actions"><button class="btn primary" type="button" data-e="close">Fertig</button><button class="btn" type="button" data-e="qreset">Standard (Kaffee, Apfel, Skyr)</button></div>`}
 function rSwitch(){return `<div class="e-tabs" role="tablist" style="grid-template-columns:repeat(2,minmax(0,1fr))">${[["rez","Rezepte"],["lm","Lebensmittel"]].map(([k,l])=>`<button type="button" role="tab" data-e="rmode" data-k="${k}" aria-selected="${ern.rmode===k}">${l}</button>`).join("")}</div>`}
 function rRecipes(el){
   if(ern.rmode==="lm")return rFoods(el);
@@ -871,8 +933,8 @@ function rHistory(el){
 function openSheet(fn){ern.sheet=fn;let sc=$("eScrim"),sh=$("eSheet");
   if(!sh){sc=document.createElement("div");sc.className="e-scrim";sc.id="eScrim";sh=document.createElement("div");sh.className="e-sheet";sh.id="eSheet";sh.setAttribute("role","dialog");sh.setAttribute("aria-modal","true");document.body.append(sc,sh);sc.addEventListener("click",closeSheet)}
   sc.hidden=false;sh.hidden=false;drawSheet();sh.scrollTop=0}
-function drawSheet(){const sh=$("eSheet");if(!sh||!ern.sheet)return;sh.innerHTML=`<div class="in"><div class="e-grab"></div>${ern.sheet()}</div>`}
-function closeSheet(){ern.sheet=null;stopScan();const sc=$("eScrim"),sh=$("eSheet");if(sc)sc.hidden=true;if(sh){sh.hidden=true;sh.innerHTML=""}if(current()==="ernaehrung"&&ern.tab==="rezepte")render()}
+function drawSheet(){const sh=$("eSheet");if(!sh||!ern.sheet)return;sh.classList.toggle("tall",ern.sheet===addSheet&&(pick.tab==="such"||pick.tab==="rez")&&!(pick.off&&pick.off.ok));sh.innerHTML=`<div class="in"><div class="e-grab"></div>${ern.sheet()}</div>`}
+function closeSheet(){ern.sheet=null;stopScan();const sc=$("eScrim"),sh=$("eSheet");if(sc)sc.hidden=true;if(sh){sh.hidden=true;sh.innerHTML=""}if(current()==="ernaehrung")render()}
 const head=(t,sub)=>`<div class="e-sh"><div>${sub?`<span class="label">${sub}</span>`:""}<h2>${t}</h2></div><button class="e-x" type="button" data-e="close" aria-label="Schließen">×</button></div>`;
 const mealSel=sel=>`<select id="eMeal" aria-label="Mahlzeit">${MEALS.map(([k,n])=>`<option value="${k}" ${k===sel?"selected":""}>${n}</option>`).join("")}</select>`;
 function defaultMeal(){const h=new Date().getHours();return h<11?"fr":h<15?"mi":h<21?"ab":"sn"}
@@ -914,7 +976,7 @@ function addSheet(){const t=pick.tab;const tabs=[["such","Suchen"],["rez","Rezep
   let b="";
   if(t==="such")b=searchTab();
   if(t==="rez"){const q=pick.q.toLowerCase();const l=recipes().filter(r=>!q||r.name.toLowerCase().includes(q)).slice(0,30);
-    b=`<input id="eAq" type="search" placeholder="Rezept suchen …" value="${esc(pick.q)}" aria-label="Rezept suchen"><div class="e-list">${l.map(r=>`<button type="button" class="e-row" data-e="rec" data-id="${esc(r.id)}"><span class="n"><b>${esc(r.name)}</b><small>${esc(r.menge||"")}</small></span><span class="k">${r0(r.kcal)} kcal<small>${r0(r.protein)} g Protein</small></span></button>`).join("")||'<p class="empty">Nichts gefunden.</p>'}</div>`}
+    b=`<input id="eAq" class="e-sticky" type="search" enterkeyhint="search" placeholder="Rezept suchen …" value="${esc(pick.q)}" aria-label="Rezept suchen"><div class="e-list">${l.map(r=>`<button type="button" class="e-row" data-e="rec" data-id="${esc(r.id)}"><span class="n"><b>${esc(r.name)}</b><small>${esc(r.menge||"")}</small></span><span class="k">${r0(r.kcal)} kcal<small>${r0(r.protein)} g Protein</small></span></button>`).join("")||'<p class="empty">Nichts gefunden.</p>'}</div>`}
   if(t==="fav"){const l=(st.fav||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"de"));
     b=l.length?`<div class="e-list">${l.map(f=>`<button type="button" class="e-row" data-e="logfav" data-id="${esc(f.id)}"><span class="n"><b>${esc(f.name)}</b><small>${esc(f.menge||"")}</small></span><span class="k">${r0(f.kcal)} kcal${f.protein!=null?`<small>${r0(f.protein)} g Protein</small>`:""}</span></button>`).join("")}</div>`:'<p class="empty">Noch keine Favoriten. Gescannte Produkte und Schnelleinträge kannst du als Favorit merken.</p>'}
   if(t==="scan"){const o=pick.off;
@@ -992,7 +1054,7 @@ const foodRow=(o,i,g)=>`<button type="button" class="e-row" data-e="food" data-g
 let foodHits={own:[],fav:[],basis:[],cat:[],off:[]};
 function searchTab(){if(pick.off&&pick.off.ok)return offForm(pick.off);loadCat();
   const q=pick.fq.trim();
-  let h=`<div class="row" style="align-items:center"><input id="eFq" type="search" placeholder="Lebensmittel suchen, z. B. Apfel" value="${esc(pick.fq)}" aria-label="Lebensmittel suchen" style="flex:1" autocomplete="off"><button class="btn" type="button" data-e="newfood">+ Eigenes</button></div>`;
+  let h=`<div class="row e-sticky" style="align-items:center"><input id="eFq" type="search" enterkeyhint="search" placeholder="Lebensmittel suchen, z. B. Apfel" value="${esc(pick.fq)}" aria-label="Lebensmittel suchen" style="flex:1" autocomplete="off"><button class="btn" type="button" data-e="newfood">+ Eigenes</button></div>`;
   const favs=(st.fav||[]).filter(f=>f.art!=="eigen");
   if(!q){foodHits={own:ownFoods().map(favToFood).sort((a,b)=>a.name.localeCompare(b.name,"de")),fav:favs.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"de")),basis:[],off:[]};
     h+=foodHits.own.length?`<div><span class="label">Meine Lebensmittel</span><div class="e-list">${foodHits.own.map((o,i)=>foodRow(o,i,"own")).join("")}</div></div>`:`<p class="sub" style="margin:0">Tipp oben ein, was du gegessen hast. Gesucht wird in deinen eigenen Lebensmitteln, in Grundnahrungsmitteln und in der Produktdatenbank Open Food Facts.</p>`;
@@ -1068,7 +1130,17 @@ document.addEventListener("input",e=>{const x=e.target;
   if(x.id==="offG"){pick.grams=num(x.value)||0;const pos=x.selectionStart;drawSheet();const n=$("offG");if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}
 });
 document.addEventListener("change",e=>{if(e.target.id==="eMeal")pick.meal=e.target.value});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&ern.sheet)closeSheet();if(e.key==="Enter"&&e.target.id==="eIdea"){e.preventDefault();addIdea()}if(e.key==="Enter"&&e.target.id==="eEan"){e.preventDefault();findEan(e.target.value)}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches&&e.target.matches("input[type=search]")){e.preventDefault();e.target.blur();return}if(e.key==="Escape"&&ern.sheet)closeSheet();if(e.key==="Enter"&&e.target.id==="eIdea"){e.preventDefault();addIdea()}if(e.key==="Enter"&&e.target.id==="eEan"){e.preventDefault();findEan(e.target.value)}});
+
+/* --- Tastatur: Ergebnisse nicht verdecken --- */
+(()=>{const vv=window.visualViewport;const typing=()=>{const a=document.activeElement;return !!(a&&a.matches&&a.matches("input:not([type=checkbox]):not([type=radio]),textarea"))};
+  const upd=()=>{const kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;document.documentElement.style.setProperty("--kb",(kb>80?kb:0)+"px");
+    document.body.classList.toggle("kb",kb>80||(typing()&&matchMedia("(pointer:coarse)").matches))};
+  if(vv){vv.addEventListener("resize",upd);vv.addEventListener("scroll",upd)}
+  addEventListener("focusin",upd);addEventListener("focusout",()=>setTimeout(upd,60));
+  let y0=null;document.addEventListener("touchstart",e=>{y0=e.touches[0].clientY},{passive:true});
+  document.addEventListener("touchmove",e=>{const a=document.activeElement;if(y0==null||!typing()||e.target===a)return;if(Math.abs(e.touches[0].clientY-y0)>12&&e.target.closest(".e-list,.e-sheet,.wrap"))a.blur()},{passive:true});
+})();
 async function addIdea(){const x=$("eIdea");const v=(x&&x.value||"").trim();if(!v){if(x)x.focus();return}
   try{await appendDoc("Ideen",eid(),{titel:v,quelle:"Eigene Idee",status:"idee",notiz:"",createdAt:Date.now()});toast("Idee gespeichert");render()}catch(err){saveErr(err)}}
 document.addEventListener("submit",async e=>{if(e.target.id!=="eFoodForm")return;e.preventDefault();const fm=e.target;const V=id=>($(id).value||"").trim();const N=id=>{const v=V(id).replace(",",".");return v===""?null:Number(v)};
@@ -1095,6 +1167,15 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-e]")
   if(a==="rcat"){ern.rcat=b.dataset.k;render();return}
   if(a==="ifil"){ern.ifil=b.dataset.k;render();return}
   if(a==="close"){closeSheet();return}
+  if(a==="flush"){outErr=null;b.disabled=true;flush();return}
+  if(a==="qmeal"){ern.qmeal=b.dataset.k;ern.qday=ern.day;render();return}
+  if(a==="qedit"){openSheet(quickEditSheet);return}
+  if(a==="qpin"){const n=b.dataset.n;let p=quickPins();p=p.some(x=>qNorm(x)===qNorm(n))?p.filter(x=>qNorm(x)!==qNorm(n)):p.concat([n]);store.set(QKEY,p);drawSheet();return}
+  if(a==="qreset"){store.set(QKEY,QDEF);drawSheet();return}
+  if(a==="qlog"){const v=(qOpts[b.dataset.n]||[])[+b.dataset.i];if(!v)return;const d=ern.day;const en=Object.assign({},v.e,{d,meal:quickMeal(d),src:v.e.src});
+    let nid;try{nid=await logEntry(en)}catch(err){saveErr(err);return}
+    toast("Eingetragen: "+en.name+" "+v.label+" ("+MEAL_NAME[en.meal]+")",{label:"Rückgängig",fn:()=>{const x=(st.tb||[]).find(e=>e.id===nid);if(x){logEntry(Object.assign({},x,{status:"gelöscht"}));render()}}});
+    render();const nb=document.querySelector(`[data-e="qlog"][data-n="${CSS.escape(b.dataset.n)}"][data-i="${b.dataset.i}"]`);if(nb){nb.classList.add("ok");nb.firstChild.textContent="✓ "+v.label;setTimeout(()=>{if(nb.isConnected){nb.classList.remove("ok");nb.firstChild.textContent="+ "+v.label}},1600)}return}
   if(a==="rmode"){ern.rmode=b.dataset.k;store.set("rtm-ern-rmode",ern.rmode);render();return}
   if(a==="lsrc"){ern.lsrc=b.dataset.k;render();return}
   if(a==="lmfood"){const o=lmList[+b.dataset.i];if(!o)return;Object.assign(pick,{free:true,meal:ern.day===TODAY()?defaultMeal():"mi",tab:"such",fq:o.fav?o.name:"",off:o.fav?null:Object.assign({ok:true},o),grams:o.serving||100,confirm:false});openSheet(addSheet);return}
@@ -1421,7 +1502,7 @@ function startWatches(){
   Object.entries(RANGES).forEach(([k,range])=>{
     unsub.push(mcp.watchTool(S,"get_values",{spreadsheetId:SRC[k],range},ev=>{
       const sk=k==="nutrition"?"nutriRaw":k;
-      if(ev.type==="data"){st[sk]=parse[k](rowsOf(ev.result));st.at[k]=ev.result.cache?ev.result.cache.storedAt:Date.now();delete st.err[k];
+      if(ev.type==="data"){st[sk]=parse[k](rowsOf(ev.result));overlayPending(k);st.at[k]=ev.result.cache?ev.result.cache.storedAt:Date.now();delete st.err[k];
         if((k==="tpl"||k==="training")&&cur&&!cur.touched)cur=null;}
       else{const c=ev.error.code;st.err[k]=ev.error;if(["needs_reauth","server_not_connected","blocked_by_policy","approval_required","not_in_manifest"].includes(c)){st[sk]=null}}
       if(ev.type==="error"&&st[sk]==null&&ev.error.code==="tool_error"&&k!=="nutrition")st[k]=k==="tpl"?{}:[];
@@ -1483,6 +1564,7 @@ async function boot(){
   if(!cfg){["nutrition","training","weight","plan","body","rez","idee","fav","tb"].forEach(k=>st.err[k]={code:"nocfg"});render();const bn=$("banner");bn.hidden=false;bn.innerHTML=setupHTML(null);return}
   mcp=makeApi(cfg);
   startWatches();
+  setTimeout(flush,1500);
 }
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 boot();
